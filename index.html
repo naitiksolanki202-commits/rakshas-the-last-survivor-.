@@ -468,6 +468,8 @@ button big{display:block;font-size:1.55em}button small{font-size:.72em}
   <button id="craft" class="slot" style="left:52em;"><big>🔨</big><small>Craft</small></button>
   <button id="build" class="slot" style="left:57em;"><big>🏗️</big><small>Build</small></button>
   <button id="jmp" style="left:65.7em;top:29.8em"><big>🤸</big><small>Koodo</small></button>
+  <button id="btnHeavy" style="left:61.6em;top:36.2em;border-color:#ff6a2b;box-shadow:0 0 12px #ff440066"><big>⚡</big><small id="heavyLbl">Heavy</small></button>
+  <button id="btnFlash" style="left:73.4em;top:26.2em;border-color:#44e5ff;box-shadow:0 0 12px #22d3ee55"><big>💨</big><small id="flashLbl">Flash</small></button>
   <button id="aim" style="left:18.4em;top:30em"><big>⌖</big><small>Scope</small></button>
   <button id="atk" style="left:69.8em;top:33em;width:7em;height:7em"><big>💥</big><small>Fire</small></button>
   <button id="use" style="left:76.6em;top:39em"><big>👆</big><small>Interact</small></button>
@@ -586,10 +588,10 @@ const $=id=>document.getElementById(id);
 let audioCtx=null,sfxMuted=false;
 // --- v5.6: Graphics Preset & Live FPS System (TDZ-Safe!) ---
 const GFX_PRESETS={
-  smooth:{n:'Smooth', dpr:0.85, shadows:false, shadowRes:512,  far:155, exp:1.08, fogMult:1.18, particles:false},
-  high:  {n:'High',   dpr:1.35, shadows:true,  shadowRes:1024, far:220, exp:1.16, fogMult:1.0,  particles:true},
-  ultra: {n:'Ultra',  dpr:1.85, shadows:true,  shadowRes:2048, far:290, exp:1.22, fogMult:0.9,  particles:true},
-  max:   {n:'Max',    dpr:2.25, shadows:true,  shadowRes:2048, far:380, exp:1.28, fogMult:0.82, particles:true}
+  smooth:{n:'Smooth', dpr:0.85, shadows:false, shadowRes:512,  far:165, exp:1.10, fogMult:1.15, particles:false},
+  high:  {n:'High',   dpr:1.2,  shadows:false, shadowRes:1024, far:235, exp:1.18, fogMult:0.96, particles:true},
+  ultra: {n:'Ultra',  dpr:1.5,  shadows:true,  shadowRes:1024, far:290, exp:1.22, fogMult:0.90, particles:true},
+  max:   {n:'Max',    dpr:1.75, shadows:true,  shadowRes:1536, far:360, exp:1.26, fogMult:0.82, particles:true}
 };
 let GFX={preset:'high',showFps:true,fpsCap:60,fov:65,shadows:true,dmgPop:true,weatherFx:true,lowPoly:false};
 try{Object.assign(GFX,JSON.parse(localStorage.getItem('rk_gfx56')||'{}'))}catch(e){}
@@ -634,7 +636,7 @@ document.addEventListener('pointerdown',initAudio,{once:true});
 
 // --- Renderer & Scene ---
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+R.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
 R.outputEncoding=THREE.sRGBEncoding;
 R.toneMapping=THREE.ACESFilmicToneMapping;
 R.toneMappingExposure=1.18;
@@ -741,16 +743,25 @@ scene.add(dust);
 // --- Characters: 2 Arms for Hero & Normal Monsters, 4 Arms for Powerful Lv5–6 Monsters ---
 function human(skin,shirt,pant){
   const g=group(0,0);
-  box(g,.7,.8,.4,shirt,0,1.15,0);
-  box(g,.45,.45,.45,skin,0,1.8,0);
-  box(g,.5,.15,.5,'#1b120c',0,2.08,0);
-  g.legs=[box(g,.25,.75,.3,pant,-.2,.38,0),box(g,.25,.75,.3,pant,.2,.38,0)];
-  // Right arm (primary weapon hand)
-  g.arm=new THREE.Group();g.arm.position.set(.48,1.42,0);g.add(g.arm);
-  box(g.arm,.2,.72,.2,skin,0,-.3,0);
-  // Left arm (2nd arm)
-  g.armL=new THREE.Group();g.armL.position.set(-.48,1.42,0);g.add(g.armL);
-  box(g.armL,.2,.72,.2,skin,0,-.3,0);
+  // Rounded sculpted torso + chest/waist taper
+  part(g,new THREE.CylinderGeometry(.38,.30,.82,10),shirt,0,1.15,0);
+  part(g,new THREE.SphereGeometry(.34,10,8),shirt,0,1.36,0).scale.set(1.12,.68,.76);
+  // Rounded head + smooth hair cap
+  part(g,new THREE.SphereGeometry(.27,10,8),skin,0,1.82,0).scale.set(1,1.06,1);
+  part(g,new THREE.SphereGeometry(.285,10,6,0,6.3,0,1.55),'#1b120c',0,1.89,0);
+  // Rounded legs with knee feel
+  const mkLeg=x=>{const l=new THREE.Group();l.position.set(x,.76,0);g.add(l);part(l,new THREE.CylinderGeometry(.13,.11,.68,8),pant,0,-.34,0);part(l,new THREE.SphereGeometry(.12,8,6),pant,0,-.69,-.04).scale.set(1,.7,1.45);return l;};
+  g.legs=[mkLeg(-.19),mkLeg(.19)];
+  // Right arm (rounded shoulder + forearm)
+  g.arm=new THREE.Group();g.arm.position.set(.47,1.44,0);g.add(g.arm);
+  part(g.arm,new THREE.SphereGeometry(.13,8,6),shirt,0,0,0);
+  part(g.arm,new THREE.CylinderGeometry(.105,.088,.66,8),skin,0,-.33,0);
+  part(g.arm,new THREE.SphereGeometry(.095,8,6),skin,0,-.66,0);
+  // Left arm (rounded shoulder + forearm)
+  g.armL=new THREE.Group();g.armL.position.set(-.47,1.44,0);g.add(g.armL);
+  part(g.armL,new THREE.SphereGeometry(.13,8,6),shirt,0,0,0);
+  part(g.armL,new THREE.CylinderGeometry(.105,.088,.66,8),skin,0,-.33,0);
+  part(g.armL,new THREE.SphereGeometry(.095,8,6),skin,0,-.66,0);
   return g;
 }
 const hero=human('#c98e62','#f2f2f2','#2450a8');
@@ -776,43 +787,66 @@ for(const z of[.21,-.21]){const t=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62
 
 function monster(i){
   const palettes=[
-    ['#6f8f4e','#5b4630','#3a2f24'], // Lv1 Jungle Asur
-    ['#1d1b1e','#2a2326','#1d1b1e'], // Lv2 Gaon Shadow
-    ['#2f62b8','#b8902f','#5a1c28'], // Lv3 Ice Rakshas
-    ['#8a6a92','#4d3a58','#6b5a66'], // Lv4 Desert Demon
-    ['#3a120f','#6e1b12','#240907'], // Lv5 Fire Warlord (4 arms!)
-    ['#16071c','#4b0d42','#120416']  // Lv6 Maha Rakshas Boss (4 arms!)
+    ['#3b464f','#5b2a1e','#2b211c'], // Lv1 Gadasura-style Asur
+    ['#1e1d22','#2b2429','#1b171b'], // Lv2 Kaliyuga Shadow
+    ['#2a5a9e','#c29832','#4f1926'], // Lv3 Royal Rakshas
+    ['#594f47','#4d3f35','#322c28'], // Lv4 Stone Guardian
+    ['#3c1311','#751c13','#240907'], // Lv5 Fire Warlord (4 arms!)
+    ['#3b2742','#51124f','#1b0820']  // Lv6 Maha-Rakshas Boss (purple aura!)
   ];
   const [skin,body,leg]=palettes[Math.min(5,i)];
-  const g=human(skin,body,leg),gold='#e0b23c';
-  const ball=(r,c,x,y,z)=>part(g,new THREE.IcosahedronGeometry(r,1),c,x,y,z);
-  const eye=x=>{const e=box(g,.11,.07,.04,'#ff2a1a',x,1.85,-.24);e.material.emissive.set('#ff2a1a')};
-  eye(-.12);eye(.12);
-  // 2 main shoulder pads & claws on all monsters
-  for(const x of[-.5,.5]){ball(.24,skin,x,1.45,0)}
-  // Claws on the 2 base arms
-  cone(g.arm,.06,.32,'#eee',0,-.72,0).rotation.x=Math.PI;
-  cone(g.armL,.06,.32,'#eee',0,-.72,0).rotation.x=Math.PI;
+  const g=human(skin,body,leg),gold='#e5b842';
+  const orb=(r,c,x,y,z)=>part(g,new THREE.SphereGeometry(r,10,8),c,x,y,z);
+  // Muscular rounded belly/chest + gold belt buckle (Raji Gadasura inspired)
+  orb(.36,skin,0,1.02,-.06).scale.set(1.18,.88,.95);
+  part(g,new THREE.TorusGeometry(.36,.065,7,14),gold,0,.84,0).rotation.x=Math.PI/2;
+  orb(.11,gold,0,.84,-.38);
+  // Gold necklace / collar & wrist bracers
+  part(g,new THREE.TorusGeometry(.27,.045,6,14),gold,0,1.56,0).rotation.x=Math.PI/2.2;
+  part(g.arm,new THREE.CylinderGeometry(.12,.11,.13,8),gold,0,-.52,0);
+  part(g.armL,new THREE.CylinderGeometry(.12,.11,.13,8),gold,0,-.52,0);
+  // Glowing red eyes + brow + tusks
+  for(const x of[-.11,.11]){
+    const e=orb(.058,'#ff2a1a',x,1.86,-.24);e.material.emissive.set('#ff2200');
+    const t=cone(g,.038,.18,'#f4eedc',x*.85,1.66,-.25);t.rotation.x=Math.PI*.88;
+  }
+  // Sculpted rounded shoulders
+  for(const x of[-.52,.52])orb(.26,i>=4?gold:skin,x,1.46,0);
+  // Curved blades / claws on primary arms
+  const mkBlade=(par,xOff,c)=>{
+    const b=new THREE.Mesh(new THREE.BoxGeometry(.06,1.15,.16),new THREE.MeshStandardMaterial({color:c,metalness:.7,roughness:.25,emissive:i>=5?'#7a18b8':'#000000',emissiveIntensity:i>=5?.45:0}));
+    b.position.set(xOff,-.98,-.14);b.rotation.x=-.28;par.add(b);
+  };
+  if(i>=2){mkBlade(g.arm,0,'#d7dfea');mkBlade(g.armL,0,'#d7dfea');}
+  else{cone(g.arm,.06,.34,'#eee',0,-.72,0).rotation.x=Math.PI;cone(g.armL,.06,.34,'#eee',0,-.72,0).rotation.x=Math.PI;}
   g.extraArms=[];
-  // Level 5 & Level 6 (i >= 4) get 4 ARMS total!
+  // Level 5 & Level 6 (i >= 4): 4 ARMS, fiery crown/hair, curved demon halo & purple/fire aura
   if(i>=4){
     for(const side of[-1,1]){
       const a2=new THREE.Group();
-      a2.position.set(side*.56,1.12,.14);
-      box(a2,.21,.76,.21,skin,0,-.32,0);
-      ball(.19,i===5?'#ff44ff':'#ff5a14',0,0,0);
-      cone(a2,.07,.38,gold,0,-.78,0).rotation.x=Math.PI;
+      a2.position.set(side*.60,1.12,.14);
+      part(a2,new THREE.SphereGeometry(.18,8,6),i===5?'#b44aff':'#ff5a14',0,0,0);
+      part(a2,new THREE.CylinderGeometry(.11,.09,.72,8),skin,0,-.36,0);
+      cone(a2,.07,.42,gold,0,-.82,0).rotation.x=Math.PI;
       g.add(a2);
       g.extraArms.push(a2);
     }
-    // Glowing horns & aura
-    for(const x of[-.22,.22])cone(g,.12,.6,i===5?'#ff44ff':gold,x,2.35,0);
-    const aura=part(g,new THREE.TorusGeometry(.95,.07,6,20),i===5?'#d842ff':'#ff5a14',0,1.65,.32);
-    aura.material.emissive.set(i===5?'#b010e0':'#ff4400');
+    // Fierce red flame hair crest + curved gold horns
+    for(let k=-2;k<=2;k++){
+      const fh=cone(g,.10,.55-Math.abs(k)*.08,i===5?'#ff2d55':'#ff5e1a',k*.08,2.24,0.02);
+      fh.material.emissive.set(i===5?'#cc1133':'#ff4400');
+    }
+    for(const x of[-.22,.22]){const h=cone(g,.10,.64,i===5?gold:'#ff8833',x,2.38,0);h.rotation.z=x>0?-.32:.32;}
+    // Glowing back halo & ground boss aura ring
+    const halo=part(g,new THREE.TorusGeometry(.98,.065,8,24),i===5?'#c84bff':'#ff5a14',0,1.72,.30);
+    halo.material.emissive.set(i===5?'#9d19e0':'#ff4400');
+    const gRing=part(g,new THREE.TorusGeometry(1.18,.075,6,24),i===5?'#a832ff':'#ff4411',0,.08,0);
+    gRing.rotation.x=Math.PI/2;gRing.material.emissive.set(i===5?'#8f18dd':'#ff2200');
+    gRing.material.transparent=true;gRing.material.opacity=.68;
   }else{
-    if(i===1){box(g,.4,.34,.3,'#e8e2d0',0,1.8,-.2);for(const x of[-.12,.12])cone(g,.05,.35,'#fff',x,1.52,-.34).rotation.x=Math.PI;box(g,.5,.08,.05,'#c0261b',0,1.3,-.23)}
-    if(i>=2){cone(g,.28,.55,gold,0,2.45,0,8);box(g,.62,.16,.5,gold,0,2.14,0);for(const x of[-.55,.55])ball(.2,gold,x,1.62,0)}
-    if(i===3){for(let k=-2;k<3;k++)cone(g,.09,.5,'#d81f2a',k*.1,2.75-Math.abs(k)*.08,0);for(const x of[-.75,.75]){const s=box(g,.07,1.4,.2,'#cfd6e4',x,1.35,-.4);s.rotation.x=-.5}}
+    if(i===1){orb(.26,'#e8e2d0',0,1.84,-.18).scale.set(.95,1.05,.72);for(const x of[-.11,.11])cone(g,.045,.34,'#fff',x,1.58,-.30).rotation.x=Math.PI;}
+    if(i>=2){cone(g,.26,.58,gold,0,2.46,0,8);part(g,new THREE.TorusGeometry(.27,.06,6,12),gold,0,2.14,0).rotation.x=Math.PI/2;}
+    if(i===3){const sp=part(g,new THREE.CylinderGeometry(.04,.04,2.5,6),'#b89a56',.72,1.25,-.2);cone(g,.12,.42,gold,.72,2.55,-.2);}
   }
   g.rotation.y=Math.random()*6.3;
   return g;
@@ -1286,7 +1320,7 @@ function beast(z){
 }
 
 // --- v5.0: Big Green Center Circle (r=56m) + 4 Outer Ring Biomes (r=56..150m) + 4 Enterable Boss Caves ---
-const HUB_R=56, ISLAND_R=150;
+const HUB_R=82, ISLAND_R=185;
 
 function getRegionIdx(p){
   if(activeCave)return 6; // Boss Cave
@@ -1467,8 +1501,8 @@ function buildOpenWorldContinent(){
       if(q.i===1&&n<12){g.solid=1.7;box(g,3.4,2.3,3.4,'#c9a06a',0,1.15,0);cone(g,3.1,1.8,q.dc,0,3.1,0,4).rotation.y=Math.PI/4}
       else if(q.i===2||q.i===3){g.solid=.95;cone(g,rnd(.9,2.6),rnd(1.8,6.2),q.dc,0,1.4,0,5)}
       else{
-        part(g,new THREE.CylinderGeometry(.22,.36,2.6,7),'#4a281c',0,1.3,0);
-        for(let k=0;k<3;k++)part(g,new THREE.IcosahedronGeometry(1.7-k*.3,0),q.dc,0,2.8+k*.9,0);
+        part(g,new THREE.CylinderGeometry(.42,.68,6.4,8),'#4a281c',0,3.2,0);
+        for(let k=0;k<3;k++)part(g,new THREE.SphereGeometry(3.3-k*.55,8,6),q.dc,0,6.4+k*1.9,0);
         g.hp=3;trees.push(g);treeSwayList.push(g);
       }
     }
@@ -1536,10 +1570,10 @@ function buildOpenWorldContinent(){
     if(Math.abs(x+12)<5)continue;
     if(Math.hypot(x-cavePos.x,pz-cavePos.z)<9)continue;
     const g=group(x,pz);
-    part(g,new THREE.CylinderGeometry(.2,.32,2.2,7),'#5d4128',0,1.1,0);
-    for(let k=0;k<3;k++)cone(g,1.5-k*.35,1.6,'#2b6e32',0,2.3+k*.8,0,9);
+    part(g,new THREE.CylinderGeometry(.38,.62,5.8,8),'#5d4128',0,2.9,0);
+    for(let k=0;k<3;k++)cone(g,3.2-k*.72,3.7,'#2b6e32',0,5.5+k*2.1,0,9);
     g.hp=3;trees.push(g);treeSwayList.push(g);
-    if(n%3===0)g.fruit=[[-1,2,.9],[1,2.2,.6],[0,2.6,1.1]].map(a=>part(g,new THREE.SphereGeometry(.22,6,5),'#e5342b',...a));
+    if(n%3===0)g.fruit=[[-1.9,5.0,1.6],[1.9,5.3,1.2],[0,6.1,1.9]].map(a=>part(g,new THREE.SphereGeometry(.28,6,5),'#e5342b',...a));
   }
   for(let n=0;n<8;n++){
     const ang=Math.random()*6.283,rad=16+Math.random()*32;
@@ -1908,10 +1942,10 @@ function v82BuildProceduralForest(){
       const x=Math.cos(a)*r,z=Math.sin(a)*r;
       if(Math.abs(x)<7||Math.abs(z)<7||Math.abs(x+12)<7)continue;
       if(Math.hypot(x-cavePos.x,z-cavePos.z)<12)continue;
-      const scale=.72+Math.random()*.65;
+      const scale=1.75+Math.random()*1.05;
       dummy.position.set(x,1.25*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();trunks.setMatrixAt(made,dummy.matrix);
       for(let k=0;k<3;k++){
-        dummy.position.set(x,(2.7+k*1.0)*scale,z);dummy.scale.setScalar(scale*(1-k*.12));dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();leaves[k].setMatrixAt(made,dummy.matrix);
+        dummy.position.set(x,(2.75+k*1.05)*scale,z);dummy.scale.setScalar(scale*(1.05-k*.14));dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();leaves[k].setMatrixAt(made,dummy.matrix);
       }
       made++;
     }
@@ -2833,7 +2867,7 @@ function feedPetMeat(){
   cubHp=Math.min(cubMaxHp,cubHp+35);
   cub.scale.setScalar(Math.min(1.45,.95+cubMeatFed*.05));
   let unlocked='';
-  if(!cubSkills.hunter&&cubMeatFed>=2){cubSkills.hunter=true;unlocked='🏹 Hunter Skill UNLOCKED! (+4 dmg, fast attack & coins)'}
+  if(!cubSkills.hunter&&cubMeatFed>=2){cubSkills.hunter=true;unlocked='🐾 Helper Skill UNLOCKED! (Fast distract & +10 coins on kill)'}
   else if(!cubSkills.leader&&cubMeatFed>=5){cubSkills.leader=true;unlocked='👑 Leader Skill UNLOCKED! (Tumhara attack +30%)'}
   else if(!cubSkills.guardian&&cubMeatFed>=8){cubSkills.guardian=true;unlocked='🛡️ Guardian Skill UNLOCKED! (-25% dmg shield & auto-heal)'}
   sfx('loot');saveAll();
@@ -6166,7 +6200,8 @@ function spawnMahaBoss(){
     g.scale.setScalar(2.6);
     g.position.set(0,0,-372);
     g.lv=10;g.hp=g.max=650;g.isMahaBoss=true;g.aggro=false;
-    const aura=new THREE.PointLight(0xff2a2a,3.2,26,1.4);aura.position.set(0,2.5,0);g.add(aura);g.aura=aura;
+    const aura=new THREE.PointLight(0xb244ff,4.2,34,1.3);aura.position.set(0,3.2,0);g.add(aura);g.aura=aura;
+    for(let pi=0;pi<6;pi++){const pa=pi/6*Math.PI*2;const pil=part(scene,new THREE.CylinderGeometry(.85,1.1,9.5,8),'#341845',Math.cos(pa)*16,4.75,-372+Math.sin(pa)*16);const pt=part(scene,new THREE.SphereGeometry(.65,8,6),'#d84bff',Math.cos(pa)*16,9.8,-372+Math.sin(pa)*16);pt.material.emissive.set('#a020f0');}
     g.add(makeNameSprite('👹 MAHA-RAKSHAS','#3a0808ee','#ff9d3b'));
     mahaBoss=g;foes.push(g);
   }catch(_){}
@@ -6471,6 +6506,26 @@ function attack(){
     return;
   }
 
+  // Jump Attack (Aerial Jump Slam when airborne!)
+  const _gy=floorAt(p);
+  if(p.y>_gy+0.35||vy>0.2){
+    if(energy<8)return;
+    energy-=8;swing=.42;vy=-18;sfx('swing');
+    if(typeof v83SpawnRing==='function')v83SpawnRing(p.x,_gy+0.15,p.z,5.2,0xffa62b,0.45);
+    const slamDmg=Math.ceil(dmg()*1.9+10);
+    let slamHit=false;
+    for(const f of foes.slice())if(flat(f.position,p)<5.2){
+      hitFoe(f,slamDmg,'fire');slamHit=true;
+      const dx=f.position.x-p.x,dz=f.position.z-p.z,dd=Math.hypot(dx,dz)||1;
+      f.position.x+=dx/dd*1.8;f.position.z+=dz/dd*1.8;
+    }
+    for(const g of gargoyles.slice())if(flat(g.position,p)<5.2&&g.position.y<p.y+5){
+      g.hp-=slamDmg;drawGargoyleBar(g);slamHit=true;
+      if(g.hp<=0){scene.remove(g);gargoyles.splice(gargoyles.indexOf(g),1);spawnCorpse(g.position.x,g.position.z,'Gargoyle',{coins:25,ammo:6,wool:1,monBone:1},'#2a1a38');gain(400)}
+    }
+    if(slamHit)say(`💥 JUMP SLAM! -${slamDmg}`);
+    return;
+  }
   // Melee / Axe / Pickaxe
   if(energy<5)return;
   swing=.34;energy-=5;sfx('swing');
@@ -6975,6 +7030,7 @@ function loop(now){
   const dt=Math.min(rawDt/1000,.05);last=now;
   if(riverMatRef&&riverMatRef.map&&riverMatRef.map.offset)riverMatRef.map.offset.y-=dt*0.35;
   if(typeof v82UpdateGraphics==='function')v82UpdateGraphics(dt,((gameTime%DAY_SECONDS)/DAY_SECONDS)*24);
+  if(typeof v83Update==='function')v83Update(dt);
   if(!activeCave&&GFX.preset!=='smooth'){
     for(let i=0;i<treeSwayList.length;i++){
       const tr=treeSwayList[i];
@@ -7096,16 +7152,13 @@ function loop(now){
     if(tf){
       chase(cub,tf.position,cubSkills.hunter?8.2:7.0,dt);
       if(flat(cub.position,tf.position)<1.9&&cubCooldown<=0){
-        cubCooldown=cubSkills.hunter?1.35:1.65;
-        const perHit=cubSkills.hunter?4:2;
-        // Balanced Sher 3-hit combo (3 var — fun, not OP)!
-        for(let h=0;h<3;h++){
-          setTimeout(()=>{
-            if(!cubTamed||cubHp<=0||!tf||tf.hp<=0)return;
-            const wasAlive=tf.hp>0;
-            petHitTarget(tf,perHit,`🦁 ${perHit}`,'#ffb84d');
-            if(wasAlive&&tf.hp<=0&&cubSkills.hunter&&foes.includes(tf))coins+=10;
-          },h*160);
+        cubCooldown=cubSkills.hunter?1.45:1.95;
+        // Helper-only Sher: low damage (1 HP) & never steals the final kill!
+        if(tf.hp>2){
+          const helperDmg=1;
+          petHitTarget(tf,helperDmg,`🐾 ${helperDmg}`,'#ffd27f');
+        }else if(cubSkills.hunter&&typeof popDmg==='function'){
+          popDmg(tf.position,'🐾 Distract!','#9fe8ff');
         }
         // Monster strikes pet back!
         const mHit=foes.includes(tf)?Math.max(4,Math.round((tf.dmg||8)*0.65)):4;
@@ -7298,7 +7351,23 @@ function loop(now){
   let shx=0,shy=0;
   if(shakeT>0){shakeT=Math.max(0,shakeT-dt);shx=(Math.random()-.5)*shakeMag;shy=(Math.random()-.5)*shakeMag}
   if(first){cam.position.set(p.x+shx,p.y+1.9+shy,p.z);cam.rotation.set(-pitch*.6,yaw,0,'YXZ')}
-  else{const d=aim?3.5:5.3,ax=p.x+c*1.05,az=p.z-s*1.05;cam.position.set(ax+s*d*Math.cos(pitch)+shx,p.y+1.65+d*Math.sin(pitch)+shy,az+c*d*Math.cos(pitch));cam.lookAt(ax,p.y+1.6,az)}
+  else{
+    // Free Fire style smooth over-the-shoulder 3rd-person camera
+    const d=aim?2.4:4.2;
+    const shR=aim?1.08:1.38;
+    const ax=p.x+c*shR,az=p.z-s*shR;
+    const cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const tx=ax+s*d*cp+shx;
+    const ty=Math.max(floorAt({x:tx,z:az+c*d*cp})+0.6,p.y+(aim?1.88:2.12)+d*sp*0.92+shy);
+    const tz=az+c*d*cp;
+    if(!window._ffCamInit){cam.position.set(tx,ty,tz);window._ffCamInit=true;}
+    else{const sm=Math.min(1,dt*12);cam.position.x+=(tx-cam.position.x)*sm;cam.position.y+=(ty-cam.position.y)*sm;cam.position.z+=(tz-cam.position.z)*sm;}
+    const aimDist=14;
+    const lx=ax-s*aimDist*cp;
+    const ly=p.y+(aim?1.85:1.92)-aimDist*sp*0.65;
+    const lz=az-c*aimDist*cp;
+    cam.lookAt(lx,ly,lz);
+  }
 
   // Dynamic Day/Night + Weather + Sun + Clouds + Rain
   gameTime+=(isNight?dt*0.34:dt);
@@ -7491,6 +7560,228 @@ function loop(now){
   R.render(scene,cam);
   requestAnimationFrame(loop);
 }
+
+// ============================================================
+// v8.3: Khatarnak Move, Flash Dash+Torch, Jump Slam VFX,
+//       Living Green Village (Houses, Work AI & Flee From Monsters!)
+// ============================================================
+let v83HeavyCd=0,v83FlashCd=0,v83Invuln=0;
+const v83Rings=[],v83Ghosts=[],v83Villagers=[],v83Houses=[];
+let v83FlashLight=null;
+
+function v83SpawnRing(x,y,z,maxR,hex,dur){
+  try{
+    const m=new THREE.Mesh(
+      new THREE.TorusGeometry(1,.14,8,28),
+      new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.92})
+    );
+    m.rotation.x=Math.PI/2;
+    m.position.set(x,y,z);
+    scene.add(m);
+    v83Rings.push({m,age:0,dur:dur||.42,maxR:maxR||5.5});
+  }catch(_){}
+}
+
+function v83DoHeavyMove(){
+  if(isDead)return;
+  if(v83HeavyCd>0){say(`⚡ Heavy cooldown: ${v83HeavyCd.toFixed(1)}s`);return;}
+  if(energy<16){say('Energy kam hai! (16 chahiye)');return;}
+  const p=hero.position;
+  energy-=16;v83HeavyCd=5.0;swing=.55;sfx('swing');
+  v83SpawnRing(p.x,p.y+.18,p.z,6.2,0xff3b1f,.5);
+  v83SpawnRing(p.x,p.y+.85,p.z,4.8,0xffd03b,.38);
+  const hDmg=Math.ceil(dmg()*2.6+18);
+  let hits=0;
+  for(const f of foes.slice()){
+    if(flat(f.position,p)<6.0){
+      hitFoe(f,hDmg,'fire');hits++;
+      const dx=f.position.x-p.x,dz=f.position.z-p.z,d=Math.hypot(dx,dz)||1;
+      f.position.x+=dx/d*2.4;f.position.z+=dz/d*2.4;
+    }
+  }
+  for(const g of gargoyles.slice()){
+    if(flat(g.position,p)<6.2&&g.position.y<p.y+5.5){
+      g.hp-=hDmg;drawGargoyleBar(g);hits++;
+      if(g.hp<=0){scene.remove(g);gargoyles.splice(gargoyles.indexOf(g),1);spawnCorpse(g.position.x,g.position.z,'Gargoyle',{coins:25,ammo:6,wool:1,monBone:1},'#2a1a38');gain(400)}
+    }
+  }
+  if(typeof addDmgPop==='function'&&hits>0)addDmgPop(p.clone().setY(p.y+2.5),`⚡ ${hDmg}`,'#ff6a2b');
+  say(hits>0?`⚡ MAHAPRAHAR! ${hits} dushman ko -${hDmg}!`:'⚡ MAHAPRAHAR!');
+}
+
+function v83DoFlashMove(){
+  if(isDead)return;
+  if(v83FlashCd>0){say(`💨 Flash cooldown: ${v83FlashCd.toFixed(1)}s`);return;}
+  if(energy<10){say('Energy kam hai! (10 chahiye)');return;}
+  const p=hero.position,dirX=-Math.sin(yaw),dirZ=-Math.cos(yaw);
+  energy-=10;v83FlashCd=3.2;v83Invuln=0.75;
+  // Spawn 3 cyan afterimage ghosts along the dash path
+  for(let gi=0;gi<3;gi++){
+    const gm=new THREE.Mesh(
+      new THREE.CylinderGeometry(.32,.26,1.65,8),
+      new THREE.MeshBasicMaterial({color:0x44e5ff,transparent:true,opacity:.55-gi*.12})
+    );
+    gm.position.set(p.x+dirX*(gi*2.2),p.y+.9,p.z+dirZ*(gi*2.2));
+    scene.add(gm);
+    v83Ghosts.push({m:gm,age:0,dur:.35});
+  }
+  p.x+=dirX*7.2;p.z+=dirZ*7.2;
+  // Brief bright torch/flash light burst!
+  if(!v83FlashLight){
+    v83FlashLight=new THREE.PointLight(0xfff0b3,0,22,1.2);
+    scene.add(v83FlashLight);
+  }
+  v83FlashLight.position.set(p.x,p.y+2.2,p.z);
+  v83FlashLight.intensity=4.5;
+  v83SpawnRing(p.x,p.y+.15,p.z,2.8,0x44e5ff,.3);
+  say('💨 Flash Move!');
+}
+
+// Build Living Green Village inside expanded Central Hub
+function v83BuildGreenVillage(){
+  const houseSpots=[
+    {x:-30,z:26,rot:0,roof:'#b55233',wall:'#e4d2b2'},
+    {x:-14,z:34,rot:.18,roof:'#9c6b30',wall:'#dfd0b4'},
+    {x:14,z:34,rot:-.18,roof:'#a84a2f',wall:'#e8d7b8'},
+    {x:30,z:26,rot:0,roof:'#8e5a2c',wall:'#d8c7aa'},
+    {x:-24,z:50,rot:.1,roof:'#a35a2b',wall:'#e3cfa9'},
+    {x:24,z:50,rot:-.1,roof:'#9b4328',wall:'#e0cfb0'}
+  ];
+  const wellG=new THREE.Group();wellG.position.set(0,0,38);scene.add(wellG);
+  part(wellG,new THREE.CylinderGeometry(1.7,1.85,1.1,12),'#8f8b82',0,.55,0);
+  part(wellG,new THREE.CircleGeometry(1.45,12),'#2988b8',0,1.12,0).rotation.x=-Math.PI/2;
+  part(wellG,new THREE.ConeGeometry(2.3,1.2,10),'#a85d32',0,3.2,0);
+  for(const sx of[-1.3,1.3])part(wellG,new THREE.CylinderGeometry(.1,.1,2.2,6),'#6b4423',sx,1.9,0);
+
+  houseSpots.forEach((hs,idx)=>{
+    const hg=new THREE.Group();hg.position.set(hs.x,0,hs.z);hg.rotation.y=hs.rot;scene.add(hg);
+    // Rounded mud/stone cottage
+    part(hg,new THREE.CylinderGeometry(3.4,3.6,3.1,12),hs.wall,0,1.55,0);
+    // Sloped warm thatched/terracotta roof
+    part(hg,new THREE.ConeGeometry(4.4,2.3,12),hs.roof,0,4.15,0);
+    // Door frame + open dark interior
+    part(hg,new THREE.BoxGeometry(1.3,2.1,.28),'#523218',0,1.05,-3.32);
+    part(hg,new THREE.BoxGeometry(.95,1.85,.32),'#1b120d',0,.95,-3.34);
+    // Warm porch lantern
+    const lnt=part(hg,new THREE.SphereGeometry(.22,8,6),'#ffd166',1.0,1.95,-3.55);
+    lnt.material.emissive.set('#ffaa22');
+    const doorX=hs.x-Math.sin(hs.rot)*4.1,doorZ=hs.z-Math.cos(hs.rot)*4.1;
+    v83Houses.push({idx,x:hs.x,z:hs.z,doorX,doorZ,g:hg});
+  });
+
+  // Create 10 villagers with distinct homes, clothes & work spots
+  const shirtCols=['#e67e22','#16a085','#d64545','#e8d95a','#3b82c4','#8d5cb8','#5ab552','#d96b98','#c48b3b','#4ea898'];
+  const pantCols=['#3b2b20','#26364a','#4d2b24','#2c3b2a','#3a303f'];
+  const workSpots=[
+    {x:0,z:35},{x:-6,z:42},{x:6,z:42},{x:-20,z:22},{x:20,z:22},
+    {x:-10,z:26},{x:10,z:26},{x:-16,z:46},{x:16,z:46},{x:0,z:48}
+  ];
+  for(let i=0;i<10;i++){
+    const home=v83Houses[i%v83Houses.length];
+    const ws=workSpots[i%workSpots.length];
+    const vg=human('#c68a5c',shirtCols[i],pantCols[i%pantCols.length]);
+    vg.position.set(home.doorX+(Math.random()-.5)*2,0,home.doorZ+(Math.random()-.5)*2);
+    // Small panic sprite "! BHAGO!" (shown only when monster is near)
+    const pc=document.createElement('canvas');pc.width=128;pc.height=40;
+    const px=pc.getContext('2d');px.fillStyle='#c91818ee';px.fillRect(8,4,112,32);
+    px.font='bold 18px sans-serif';px.fillStyle='#fff';px.textAlign='center';px.fillText('! BHAGO !',64,26);
+    const pSp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(pc),fog:false}));
+    pSp.scale.set(1.9,.6,1);pSp.position.set(0,2.55,0);pSp.visible=false;vg.add(pSp);
+    v83Villagers.push({
+      g:vg,home,work:ws,state:'walk_work',timer:2+Math.random()*4,
+      panicSprite:pSp,phase:Math.random()*6.28,speed:2.1+Math.random()*.6
+    });
+  }
+}
+v83BuildGreenVillage();
+
+function v83Update(dt){
+  const p=hero.position;
+  // Cooldowns & HUD button labels
+  if(v83HeavyCd>0){v83HeavyCd=Math.max(0,v83HeavyCd-dt);const hl=$('heavyLbl');if(hl)hl.textContent=v83HeavyCd>0?Math.ceil(v83HeavyCd)+'s':'Heavy';}
+  if(v83FlashCd>0){v83FlashCd=Math.max(0,v83FlashCd-dt);const fl=$('flashLbl');if(fl)fl.textContent=v83FlashCd>0?Math.ceil(v83FlashCd)+'s':'Flash';}
+  if(v83Invuln>0)v83Invuln=Math.max(0,v83Invuln-dt);
+  if(v83FlashLight&&v83FlashLight.intensity>0){
+    v83FlashLight.intensity=Math.max(0,v83FlashLight.intensity-dt*6.5);
+  }
+  // Animate expanding shockwave rings
+  for(let i=v83Rings.length-1;i>=0;i--){
+    const r=v83Rings[i];r.age+=dt;const t=r.age/r.dur;
+    if(t>=1){scene.remove(r.m);v83Rings.splice(i,1);continue;}
+    const sc=0.6+t*r.maxR;r.m.scale.set(sc,sc,1);r.m.material.opacity=Math.max(0,1-t);
+  }
+  // Animate dash afterimages
+  for(let i=v83Ghosts.length-1;i>=0;i--){
+    const gh=v83Ghosts[i];gh.age+=dt;const t=gh.age/gh.dur;
+    if(t>=1){scene.remove(gh.m);v83Ghosts.splice(i,1);continue;}
+    gh.m.material.opacity=Math.max(0,.55*(1-t));
+  }
+  // Distance-culled Living Village AI + Monster Flee!
+  const hideVill=activeCave||activeBuilding||inCity||p.z<-240;
+  for(const h of v83Houses){
+    h.g.visible=!hideVill&&flat(p,h)<120;
+  }
+  for(const v of v83Villagers){
+    if(hideVill||flat(p,v.g.position)>90){v.g.visible=false;continue;}
+    // Check nearest alive monster within 16m
+    let danger=null,bestD=16;
+    for(const f of foes){
+      if(f&&f.hp>0){const d=flat(f.position,v.g.position);if(d<bestD){bestD=d;danger=f;}}
+    }
+    if(danger){
+      // Panic! Run fast to own house doorway and hide inside
+      v.state='flee';v.panicSprite.visible=true;
+      const dx=v.home.doorX-v.g.position.x,dz=v.home.doorZ-v.g.position.z,dd=Math.hypot(dx,dz)||1;
+      if(dd<1.4){
+        v.g.visible=false;v.state='inside_safe';v.timer=4.5;
+      }else{
+        v.g.visible=true;
+        const spd=5.6;v.g.position.x+=dx/dd*spd*dt;v.g.position.z+=dz/dd*spd*dt;
+        v.g.rotation.y=Math.atan2(-dx,-dz);
+        const s=Math.sin(performance.now()/70+v.phase)*.85;
+        v.g.legs[0].rotation.x=s;v.g.legs[1].rotation.x=-s;
+        v.g.arm.rotation.x=-2.2;v.g.armL.rotation.x=-2.2;
+      }
+      continue;
+    }
+    v.panicSprite.visible=false;
+    if(v.state==='inside'||v.state==='inside_safe'){
+      v.g.visible=false;v.timer-=dt;
+      if(v.timer<=0){v.g.position.set(v.home.doorX,0,v.home.doorZ);v.g.visible=true;v.state='walk_work';v.timer=8+Math.random()*6;}
+      continue;
+    }
+    v.g.visible=true;
+    const tgt=v.state==='walk_home'?{x:v.home.doorX,z:v.home.doorZ}:v.work;
+    if(v.state==='work'){
+      v.timer-=dt;
+      v.g.legs[0].rotation.x=0;v.g.legs[1].rotation.x=0;
+      const w=Math.sin(performance.now()/260+v.phase)*.55;
+      v.g.arm.rotation.x=-.9+w;v.g.armL.rotation.x=-.5-w*.5;
+      if(v.timer<=0){v.state='walk_home';v.timer=10;}
+    }else{
+      const dx=tgt.x-v.g.position.x,dz=tgt.z-v.g.position.z,dd=Math.hypot(dx,dz)||1;
+      if(dd<1.1){
+        if(v.state==='walk_home'){v.state='inside';v.timer=3.5+Math.random()*3.5;}
+        else{v.state='work';v.timer=4.5+Math.random()*4;}
+      }else{
+        v.g.position.x+=dx/dd*v.speed*dt;v.g.position.z+=dz/dd*v.speed*dt;
+        v.g.rotation.y=Math.atan2(-dx,-dz);
+        const s=Math.sin(performance.now()/140+v.phase)*.55;
+        v.g.legs[0].rotation.x=s;v.g.legs[1].rotation.x=-s;
+        v.g.arm.rotation.x=-s*.6;v.g.armL.rotation.x=s*.6;
+      }
+    }
+  }
+}
+
+// Wire HUD buttons & keyboard shortcuts (Q = Heavy, F = Flash)
+const _hb=$('btnHeavy');if(_hb)_hb.addEventListener('pointerdown',e=>{e.preventDefault();v83DoHeavyMove();});
+const _fb=$('btnFlash');if(_fb)_fb.addEventListener('pointerdown',e=>{e.preventDefault();v83DoFlashMove();});
+window.addEventListener('keydown',e=>{
+  if(e.code==='KeyQ')v83DoHeavyMove();
+  else if(e.code==='KeyF')v83DoFlashMove();
+});
+
 applyGraphics();
 try{R.render(scene,cam);}catch(_e){}
 requestAnimationFrame(loop);
