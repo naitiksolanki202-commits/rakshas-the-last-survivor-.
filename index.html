@@ -3022,7 +3022,7 @@ function drawFullMap(){
   // BIG GREEN CIRCULAR CENTER MAP
   ctx.fillStyle='#4c8f39';ctx.beginPath();ctx.arc(cx,cy,HUB_R*sc,0,7);ctx.fill();
   ctx.strokeStyle='#e0c78c';ctx.lineWidth=5;ctx.stroke();
-  ctx.ctx.save();ctx.strokeStyle='#2f7fa8';ctx.lineWidth=11.5*sc;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  ctx.save();ctx.strokeStyle='#2f7fa8';ctx.lineWidth=11.5*sc;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
   for(let i=0;i<=80;i++){const t=i/80,z=-137+t*274,x=-12+Math.sin(t*Math.PI*2.15)*5.2+Math.sin(t*Math.PI*5.1)*1.25;if(i===0)ctx.moveTo(cx+x*sc,cy+z*sc);else ctx.lineTo(cx+x*sc,cy+z*sc)}
   ctx.stroke();ctx.strokeStyle='#8dd9e8';ctx.lineWidth=1.2*sc;ctx.stroke();ctx.restore();
   ctx.restore();
@@ -6974,7 +6974,7 @@ function loop(now){
   }
   const dt=Math.min(rawDt/1000,.05);last=now;
   if(riverMatRef&&riverMatRef.map&&riverMatRef.map.offset)riverMatRef.map.offset.y-=dt*0.35;
-  if(typeof v82UpdateGraphics==='function')v82UpdateGraphics(dt,hour);
+  if(typeof v82UpdateGraphics==='function')v82UpdateGraphics(dt,((gameTime%DAY_SECONDS)/DAY_SECONDS)*24);
   if(!activeCave&&GFX.preset!=='smooth'){
     for(let i=0;i<treeSwayList.length;i++){
       const tr=treeSwayList[i];
@@ -7461,7 +7461,7 @@ function loop(now){
     // Big Green Circular Center Hub!
     m.fillStyle='#4c8f39';m.beginPath();m.arc(ox,oz,HUB_R*ms,0,7);m.fill();
     m.strokeStyle='#d6be8a';m.lineWidth=3;m.beginPath();m.arc(ox,oz,HUB_R*ms,0,7);m.stroke();
-    m.m.save();m.strokeStyle='#2f7fa8';m.lineWidth=11.5*ms;m.lineCap='round';m.lineJoin='round';m.beginPath();
+    m.save();m.strokeStyle='#2f7fa8';m.lineWidth=11.5*ms;m.lineCap='round';m.lineJoin='round';m.beginPath();
     for(let i=0;i<=80;i++){const t=i/80,z=-137+t*274,x=-12+Math.sin(t*Math.PI*2.15)*5.2+Math.sin(t*Math.PI*5.1)*1.25;if(i===0)m.moveTo(ox+x*ms,oz+z*ms);else m.lineTo(ox+x*ms,oz+z*ms)}
     m.stroke();m.strokeStyle='#8dd9e8';m.lineWidth=1.2*ms;m.stroke();m.restore();
     m.restore();
