@@ -1802,13 +1802,13 @@ function updateGraphicsPreset(){
 }
 function updateVegetation(dt){try{ADV_GFX.elapsed+=dt;if(ADV_GFX.grass&&ADV_GFX.elapsed%0.12<dt){ADV_GFX.grass.rotation.z=Math.sin(ADV_GFX.elapsed*.8)*.004;if(ADV_GFX.flowers)ADV_GFX.flowers.rotation.z=Math.sin(ADV_GFX.elapsed*.8+.7)*.003}}catch(e){console.warn('[v7.6] Vegetation update:',e)}}
 function updateAmbientParticles(dt,hour){
-  try{if(!ADV_GFX.particles)return;const inside=activeCave||activeBuilding||p.z<-240;ADV_GFX.particles.visible=!inside&&!!GFX.weatherFx;if(!ADV_GFX.particles.visible)return;
+  try{if(!ADV_GFX.particles)return;const p=hero.position,inside=activeCave||activeBuilding||p.z<-240;ADV_GFX.particles.visible=!inside&&!!GFX.weatherFx;if(!ADV_GFX.particles.visible)return;
     const night=hour>=18||hour<6;ADV_GFX.particles.material.color.set(night?'#c9ee72':'#d8d9d2');ADV_GFX.particles.material.size=night?.2:.095;ADV_GFX.particles.material.opacity=night?.72:.27;
     const a=ADV_GFX.particleGeo.attributes.position.array;for(let i=0;i<a.length;i+=3){a[i]+=Math.sin(ADV_GFX.elapsed+i)*dt*.22;a[i+1]+=dt*(night?.18:.08);a[i+2]+=Math.cos(ADV_GFX.elapsed+i*.7)*dt*.18;if(a[i+1]>18){a[i+1]=.7;a[i]=(Math.random()-.5)*65;a[i+2]=(Math.random()-.5)*65}}ADV_GFX.particleGeo.attributes.position.needsUpdate=true;ADV_GFX.particles.position.set(p.x,0,p.z);
   }catch(e){console.warn('[v7.6] Particle update:',e)}
 }
 function updateSkyFog(dt,hour,dayBlend,sunElev,skyCol,isRain,isCloud){
-  try{if(ADV_GFX.sky){ADV_GFX.sky.position.copy(cam.position);const warm=hour>=16.5&&hour<19.2;const night=hour>=18||hour<6;
+  try{const p=hero.position;if(ADV_GFX.sky){ADV_GFX.sky.position.copy(cam.position);const warm=hour>=16.5&&hour<19.2;const night=hour>=18||hour<6;
     const top=night?ADV_PALETTE.topNight:warm?ADV_PALETTE.topDusk:ADV_PALETTE.topDay;const mid=night?ADV_PALETTE.midNight:warm?ADV_PALETTE.midDusk:ADV_PALETTE.midDay;const hor=night?ADV_PALETTE.horNight:warm?ADV_PALETTE.horDusk:isRain?ADV_PALETTE.horRain:ADV_PALETTE.horDay;
     ADV_GFX.sky.material.uniforms.topColor.value.lerp(top,.035);ADV_GFX.sky.material.uniforms.midColor.value.lerp(mid,.035);ADV_GFX.sky.material.uniforms.horizonColor.value.lerp(hor,.035);
     ADV_GFX.sky.visible=!activeCave&&!activeBuilding&&p.z>=-240;
@@ -1932,7 +1932,7 @@ function v82BuildGodRays(){
   }catch(e){console.warn('[v8.2] God rays:',e)}
 }
 function v82UpdateGraphics(dt,hour){
-  V82_WORLD.time+=dt;
+  const p=hero.position;V82_WORLD.time+=dt;
   if(V82_WORLD.river&&V82_WORLD.river.material.uniforms){
     V82_WORLD.river.material.uniforms.uTime.value=V82_WORLD.time;
     V82_WORLD.river.visible=!activeCave&&p.z>=-240;
