@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RAKSHAS: THE LAST SURVIVOR — v8.3 Next-Gen Graphics & Swimming Update</title>
-<meta name="description" content="Low-poly 3D open-world survival game in Hinglish with dynamic weather, sunset, rain, clouds, shadows, 4-arm monsters, lion cubs, corpse loot boxes, weapon durability, base building, doors, wall levels, craft box, storage box, bed respawn, and single death X marker.">
+<title>RAKSHAS: THE LAST SURVIVOR — v8.4 Realistic Graphics Update</title>
+<meta name="description" content="Realistic 3D open-world survival game in Hinglish with dynamic weather, sunset, rain, clouds, shadows, 4-arm monsters, lion cubs, corpse loot boxes, weapon durability, base building, doors, wall levels, craft box, storage box, bed respawn, and single death X marker.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14222b;color:#fff;font:600 15px system-ui,sans-serif}
 #stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;font-size:min(1.19vw,2.11vh)}
@@ -562,7 +562,7 @@ button big{display:block;font-size:1.55em}button small{font-size:.72em}
     PC: WASD move • Space jump/swim up • Ctrl/X dive • F attack • E interact • B craft<br>
     Mobile: Left joystick move • Screen drag camera • Action buttons
   </div>
-  <div class="menuVersion">v8.3 • NEXT-GEN GRAPHICS • ADAPTIVE FPS • SWIMMING & UNDERWATER SURVIVAL</div>
+  <div class="menuVersion">v8.4 • REALISTIC GRAPHICS • ADAPTIVE FPS • SWIMMING & UNDERWATER SURVIVAL</div>
 </div></div>
 
 
@@ -629,9 +629,9 @@ const GFX_PRESETS={
 GFX_PRESETS.max=GFX_PRESETS.extreme;
 const GFX83_KEY='rk_gfx83';
 let GFX={
-  preset:'balanced',showFps:true,fpsCap:60,fov:65,shadows:true,dmgPop:true,weatherFx:true,lowPoly:false,
-  shadowQuality:'low',renderDistance:220,textureQuality:'medium',waterQuality:1,grassDensity:0.55,
-  particleQuality:'high',antiAliasing:true,resScale:1.0,adaptivePerf:true
+  preset:'high',showFps:true,fpsCap:60,fov:65,shadows:true,dmgPop:true,weatherFx:true,lowPoly:false,
+  shadowQuality:'medium',renderDistance:265,textureQuality:'medium',waterQuality:2,grassDensity:0.80,
+  particleQuality:'high',antiAliasing:true,resScale:1.25,adaptivePerf:true
 };
 try{Object.assign(GFX,JSON.parse(localStorage.getItem('rk_gfx56')||'{}'))}catch(e){}
 try{
