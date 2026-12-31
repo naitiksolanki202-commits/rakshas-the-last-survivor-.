@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RAKSHAS: THE LAST SURVIVOR — v8.4 Realistic Graphics Update</title>
+<title>RAKSHAS: THE LAST SURVIVOR — v8.8 Character & Monster Upgrade</title>
 <meta name="description" content="Realistic 3D open-world survival game in Hinglish with dynamic weather, sunset, rain, clouds, shadows, 4-arm monsters, lion cubs, corpse loot boxes, weapon durability, base building, doors, wall levels, craft box, storage box, bed respawn, and single death X marker.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14222b;color:#fff;font:600 15px system-ui,sans-serif}
@@ -546,7 +546,7 @@ button big{display:block;font-size:1.55em}button small{font-size:.72em}
 <div id="startScreen"><div id="startCard">
   <div style="font-size:40px">🪓 🦁 🌧️ 👹</div>
   <h1>RAKSHAS:<br>THE LAST SURVIVOR</h1>
-  <p>INDIAN FANTASY • SURVIVOR v8.3 NEXT-GEN</p>
+  <p>INDIAN FANTASY • SURVIVOR v8.8 NEXT-GEN</p>
   <div class="menuFeatures">
     <span>🌀 4-Map Explore & Narak Portal</span>
     <span>💤 Sleeping Relic Chest Bosses</span>
@@ -562,7 +562,7 @@ button big{display:block;font-size:1.55em}button small{font-size:.72em}
     PC: WASD move • Space jump/swim up • Ctrl/X dive • F attack • E interact • B craft<br>
     Mobile: Left joystick move • Screen drag camera • Action buttons
   </div>
-  <div class="menuVersion">v8.4 • REALISTIC GRAPHICS • ADAPTIVE FPS • SWIMMING & UNDERWATER SURVIVAL</div>
+  <div class="menuVersion">v9.0 • REALISTIC FOREST + TERRAIN + WATER + WEATHER • ADAPTIVE FPS • SWIMMING & UNDERWATER SURVIVAL</div>
 </div></div>
 
 
@@ -839,9 +839,18 @@ function human(skin,shirt,pant){
   // Rounded head + smooth hair cap
   part(g,new THREE.SphereGeometry(.27,10,8),skin,0,1.82,0).scale.set(1,1.06,1);
   part(g,new THREE.SphereGeometry(.285,10,6,0,6.3,0,1.55),'#1b120c',0,1.89,0);
+  // v8.8: subtle layered clothing, collar, belt and boot details (shared by hero and humanoid monsters)
+  const collar=part(g,new THREE.TorusGeometry(.205,.045,7,14),shirt,0,1.55,0);collar.rotation.x=Math.PI/2;
+  const belt=part(g,new THREE.CylinderGeometry(.315,.315,.105,12),pant,0,.82,0);
+  part(g,new THREE.BoxGeometry(.16,.13,.055),'#b18a4b',0,.82,-.31);
   // Rounded legs with knee feel
   const mkLeg=x=>{const l=new THREE.Group();l.position.set(x,.76,0);g.add(l);part(l,new THREE.CylinderGeometry(.13,.11,.68,8),pant,0,-.34,0);part(l,new THREE.SphereGeometry(.12,8,6),pant,0,-.69,-.04).scale.set(1,.7,1.45);return l;};
   g.legs=[mkLeg(-.19),mkLeg(.19)];
+  // Boot caps add a more grounded silhouette without changing leg pivots
+  for(const x of[-.19,.19]){
+    const boot=part(g,new THREE.SphereGeometry(.135,10,8),'#292b30',x,.10,-.105);
+    boot.scale.set(1,.62,1.45);
+  }
   // Right arm (rounded shoulder + forearm)
   g.arm=new THREE.Group();g.arm.position.set(.47,1.44,0);g.add(g.arm);
   part(g.arm,new THREE.SphereGeometry(.13,8,6),shirt,0,0,0);
@@ -852,6 +861,11 @@ function human(skin,shirt,pant){
   part(g.armL,new THREE.SphereGeometry(.13,8,6),shirt,0,0,0);
   part(g.armL,new THREE.CylinderGeometry(.105,.088,.66,8),skin,0,-.33,0);
   part(g.armL,new THREE.SphereGeometry(.095,8,6),skin,0,-.66,0);
+  // Small shoulder seam accents; low polygon count for mobile performance
+  for(const side of[-1,1]){
+    const seam=part(g,new THREE.SphereGeometry(.145,8,6),shirt,side*.47,1.43,0);
+    seam.scale.set(1,.82,1);
+  }
   return g;
 }
 const hero=human('#c98e62','#f2f2f2','#2450a8');
@@ -1960,6 +1974,17 @@ function updateSkyFog(dt,hour,dayBlend,sunElev,skyCol,isRain,isCloud){
     ADV_GFX.sky.visible=!activeCave&&!activeBuilding&&p.z>=-240;
   }
   scene.fog.color.lerp(bloodMoon?ADV_PALETTE.crimson:skyCol,.12);
+  // --- v8.9: CINEMATIC LIGHTING & SHADOW REFINEMENT ---
+  // Keep lighting adaptive to the existing day/night cycle and current graphics preset.
+  const daylight=THREE.MathUtils.clamp(dayBlend,0,1);
+  const warmHour=hour>=16.5&&hour<19.2;
+  sun.intensity=(.18+1.42*daylight)*(isRain?.78:1);
+  sun.color.set(warmHour?0xffbd82:(isRain?0xb8cce0:0xffe4b8));
+  hemi.intensity=.48+.52*daylight;
+  fill.intensity=.12+.20*daylight;
+  rim.intensity=warmHour?.34:.16;
+  moon.intensity=.10*(1-daylight);
+  if(sun.shadow){sun.shadow.bias=-.00035;sun.shadow.normalBias=.035;}
   if(ADV_GFX.water&&ADV_GFX.water.material&&ADV_GFX.water.material.emissive){ADV_GFX.water.material.emissiveIntensity=.045+Math.sin(ADV_GFX.elapsed*1.3)*.025;}
   for(let i=0;i<ADV_GFX.clouds.length;i++){const c=ADV_GFX.clouds[i];if(!c.visible)continue;c.position.x+=c.userData.speed*dt*(isRain?1.35:1);if(c.position.x>p.x+88)c.position.x=p.x-88;c.position.z=p.z+Math.sin(ADV_GFX.elapsed*.06+c.userData.phase)*24;c.rotation.y+=dt*.006;c.visible=!activeCave&&p.z>=-240;}
   if(ADV_GFX.foam){ADV_GFX.foam.visible=p.z>=-240&&!activeCave&&!inCity&&!activeBuilding;ADV_GFX.foam.material.opacity=.17+Math.sin(ADV_GFX.elapsed*1.1)*.045;}
@@ -1968,7 +1993,7 @@ function updateSkyFog(dt,hour,dayBlend,sunElev,skyCol,isRain,isCloud){
 function initAdvancedGraphics(){if(ADV_GFX.ready)return;ADV_GFX.ready=true;initDynamicSky();initCloudSystem();initVegetationSystem();initAmbientParticles();initWaterEnhancements();updateGraphicsPreset();}
 initAdvancedGraphics();
 
-// --- v8.2: EXPANDED RIVER, PROCEDURAL FOREST, WATER SHADER & CINEMATIC LIGHT ---
+// --- v8.7: WATER DETAIL LAYER (builds on v8.2 river shader) ---
 const V82_WORLD={river:null,bridges:[],rays:[],forest:[],time:0};
 function v82BuildRiverAndBridges(){
   try{
@@ -2007,6 +2032,10 @@ function v82BuildRiverAndBridges(){
           float w=0.0;
           if(uQual>0.5){
             w=sin(pos.z*0.42+uTime*2.1+pos.x*0.35)*0.032 + cos(pos.z*0.78-uTime*1.6)*0.018;
+            // v8.7: a second, very small cross-current layer; disabled on LOW water quality.
+            if(uQual>=2.0){
+              w+=sin(pos.x*0.72+uTime*1.1)*0.009 + cos(pos.z*1.17-uTime*1.4)*0.006;
+            }
             pos.y+=w;
           }
           vWave=w;
@@ -2030,6 +2059,18 @@ function v82BuildRiverAndBridges(){
           // Specular sunlight highlight
           float spec=smoothstep(.76,.99,sin(vUv.y*120.0+uTime*3.2+vWave*22.0)*cos(vUv.x*28.0-uTime*1.5));
           col+=vec3(.24,.34,.32)*ripple*(.14+.26*uDay);
+          // v8.7: subtle moving sun-caustic patterns and directional current glints.
+          // Kept procedural (no texture download) and gated by quality for mobile performance.
+          if(uQual>=1.0){
+            vec2 flowUv=vec2(vWorld.x*0.19+vWorld.z*0.035-uTime*0.22,
+                             vWorld.z*0.24-uTime*0.31+sin(vWorld.x*0.11)*0.35);
+            float causticA=sin(flowUv.x*7.0+sin(flowUv.y*5.0))*
+                           cos(flowUv.y*6.0-sin(flowUv.x*4.0));
+            float caustic=smoothstep(0.56,0.94,causticA*0.5+0.5);
+            col+=vec3(.20,.43,.48)*caustic*(0.035+0.075*uDay);
+            float currentLine=pow(max(0.0,sin(vUv.y*165.0-uTime*2.8+vUv.x*13.0)),18.0);
+            col+=vec3(.48,.68,.72)*currentLine*0.045;
+          }
           if(uQual>=1.5){col+=vec3(.75,.90,.96)*spec*(.12+.32*uDay);}
           // River edge foam
           float foamNoise=sin(vUv.y*90.0+uTime*2.0)*0.5+0.5;
@@ -2096,32 +2137,65 @@ function v82BuildRiverAndBridges(){
 }
 function v82BuildProceduralForest(){
   try{
-    // Add a deterministic-feeling variation of low-poly trees to the outer
-    // green hub ring; InstancedMesh keeps draw calls low.
-    const count=84,dummy=new THREE.Object3D();
-    const trunkGeo=new THREE.CylinderGeometry(.16,.25,2.5,6);
-    const leafGeo=new THREE.ConeGeometry(1.45,3.3,7);
-    const trunkMat=new THREE.MeshStandardMaterial({color:'#60452d',roughness:1});
-    const leafMats=['#28683a','#347d3e','#3c8a45'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
+    // v8.5: more natural, layered forest silhouettes while keeping a small
+    // number of InstancedMesh draw calls for mobile performance.
+    const count=72,dummy=new THREE.Object3D();
+    const trunkGeo=new THREE.CylinderGeometry(.19,.34,3.7,7,1);
+    const canopyGeo=[
+      new THREE.ConeGeometry(1.95,4.25,9,1),
+      new THREE.ConeGeometry(1.65,3.75,9,1),
+      new THREE.ConeGeometry(1.28,3.15,8,1)
+    ];
+    const trunkMat=new THREE.MeshStandardMaterial({
+      color:'#59402b',roughness:1,metalness:0
+    });
+    const leafMats=[
+      new THREE.MeshStandardMaterial({color:'#285c38',roughness:1,metalness:0,flatShading:true}),
+      new THREE.MeshStandardMaterial({color:'#347344',roughness:1,metalness:0,flatShading:true}),
+      new THREE.MeshStandardMaterial({color:'#477f49',roughness:1,metalness:0,flatShading:true})
+    ];
     const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
-    const leaves=leafMats.map(m=>new THREE.InstancedMesh(leafGeo,m,count));
+    const crowns=canopyGeo.map((geo,i)=>new THREE.InstancedMesh(geo,leafMats[i],count));
     let made=0,tries=0;
-    while(made<count&&tries<count*18){
-      tries++;const a=Math.random()*Math.PI*2,r=39+Math.random()*14;
+    while(made<count&&tries<count*22){
+      tries++;
+      const a=Math.random()*Math.PI*2,r=39+Math.random()*14;
       const x=Math.cos(a)*r,z=Math.sin(a)*r;
       if(Math.abs(x)<7||Math.abs(z)<7||Math.abs(x+12)<7)continue;
       if(Math.hypot(x-cavePos.x,z-cavePos.z)<12)continue;
-      const scale=1.75+Math.random()*1.05;
-      dummy.position.set(x,1.25*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();trunks.setMatrixAt(made,dummy.matrix);
+      const scale=1.25+Math.random()*.55;
+      const lean=(Math.random()-.5)*.10;
+      dummy.position.set(x,1.85*scale,z);
+      dummy.scale.set(scale,scale,scale);
+      dummy.rotation.set(0,Math.random()*6.28,lean);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(made,dummy.matrix);
       for(let k=0;k<3;k++){
-        dummy.position.set(x,(2.75+k*1.05)*scale,z);dummy.scale.setScalar(scale*(1.05-k*.14));dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();leaves[k].setMatrixAt(made,dummy.matrix);
+        const tierScale=scale*(1.08-k*.13);
+        dummy.position.set(
+          x+Math.sin(a+k*1.7)*.12*scale,
+          (3.45+k*1.35)*scale,
+          z+Math.cos(a+k*1.7)*.12*scale
+        );
+        dummy.scale.set(tierScale,tierScale,tierScale);
+        dummy.rotation.set(lean*.45,Math.random()*6.28,lean);
+        dummy.updateMatrix();
+        crowns[k].setMatrixAt(made,dummy.matrix);
       }
       made++;
     }
-    trunks.count=made;trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
-    leaves.forEach(m=>{m.count=made;m.instanceMatrix.needsUpdate=true;scene.add(m)});
-    V82_WORLD.forest.push(trunks,...leaves);
-  }catch(e){console.warn('[v8.2] Procedural forest:',e)}
+    trunks.count=made;
+    trunks.instanceMatrix.needsUpdate=true;
+    trunks.frustumCulled=false;
+    scene.add(trunks);
+    crowns.forEach(m=>{
+      m.count=made;
+      m.instanceMatrix.needsUpdate=true;
+      m.frustumCulled=false;
+      scene.add(m);
+    });
+    V82_WORLD.forest.push(trunks,...crowns);
+  }catch(e){console.warn('[v8.5] Layered forest upgrade:',e)}
 }
 function v82BuildGodRays(){
   try{
@@ -2152,8 +2226,80 @@ function v82UpdateGraphics(dt,hour){
     b.material.opacity=golden?.045+.025*Math.sin(V82_WORLD.time*1.3+i):.0;
   });
 }
+// v8.6 — Terrain & mountain surface detail. Kept procedural and lightweight.
+function v86BuildTerrainDetail(){
+  try{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#858585';ctx.fillRect(0,0,256,256);
+    // Fine, tileable-looking height variation: stone flecks and short soil striations.
+    for(let i=0;i<2600;i++){
+      const v=105+Math.random()*125|0;
+      const a=.10+Math.random()*.22;
+      ctx.fillStyle=`rgba(${v},${v},${v},${a})`;
+      const w=.6+Math.random()*2.4,h=.6+Math.random()*3.5;
+      ctx.fillRect(Math.random()*256,Math.random()*256,w,h);
+    }
+    for(let i=0;i<180;i++){
+      const v=Math.random()<.5?75:205;
+      ctx.fillStyle=`rgba(${v},${v},${v},.16)`;
+      ctx.beginPath();ctx.ellipse(Math.random()*256,Math.random()*256,2+Math.random()*5,.7+Math.random()*2,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
+    }
+    const terrainBump=new THREE.CanvasTexture(canvas);
+    terrainBump.wrapS=terrainBump.wrapT=THREE.RepeatWrapping;
+    terrainBump.repeat.set(5,5);
+    terrainBump.generateMipmaps=true;
+    terrainBump.minFilter=THREE.LinearMipmapLinearFilter;
+    // Apply detail only to terrain discs/rings and distant perimeter mountain meshes.
+    scene.updateMatrixWorld(true);
+    const wp=new THREE.Vector3();
+    let surfaces=0,mountains=0;
+    scene.traverse(o=>{
+      if(!o.isMesh||!o.material||!o.material.isMeshStandardMaterial)return;
+      const typ=o.geometry&&o.geometry.type;
+      o.getWorldPosition(wp);
+      const radial=Math.hypot(wp.x,wp.z);
+      const isGround=typ==='CircleGeometry'||typ==='RingGeometry';
+      const isOuterMountain=typ==='ConeGeometry'&&radial>ISLAND_R-3&&wp.y>4;
+      if(isGround||isOuterMountain){
+        const mat=o.material;
+        mat.bumpMap=terrainBump;
+        mat.bumpScale=isOuterMountain?.095:.045;
+        mat.roughness=Math.max(mat.roughness||0,.82);
+        mat.needsUpdate=true;
+        if(isGround)surfaces++;else mountains++;
+      }
+    });
+    // A single instanced batch of small, varied stones in the outer biomes.
+    // Keep the hub plaza, roads and river clear; no extra per-rock draw calls.
+    const rockCount=42;
+    const rockGeo=new THREE.DodecahedronGeometry(1,0);
+    const rockMat=new THREE.MeshStandardMaterial({color:'#817d72',roughness:1,metalness:0,bumpMap:terrainBump,bumpScale:.07,flatShading:true});
+    const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
+    const dummy=new THREE.Object3D();
+    let made=0,tries=0;
+    while(made<rockCount&&tries<rockCount*12){
+      tries++;
+      const a=Math.random()*Math.PI*2,r=66+Math.random()*66;
+      const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      if(Math.abs(x)<7||Math.abs(z)<7||Math.abs(x+12)<6)continue;
+      if(Math.hypot(x-cavePos.x,z-cavePos.z)<13)continue;
+      const sc=.28+Math.random()*.62;
+      dummy.position.set(x,.12*sc,z);
+      dummy.scale.set(sc*(.8+Math.random()*.8),sc*(.45+Math.random()*.5),sc*(.8+Math.random()*.8));
+      dummy.rotation.set(Math.random()*.25,Math.random()*Math.PI*2,Math.random()*.25);
+      dummy.updateMatrix();rocks.setMatrixAt(made++,dummy.matrix);
+    }
+    rocks.count=made;rocks.instanceMatrix.needsUpdate=true;
+    rocks.frustumCulled=false;rocks.name='V86_Instanced_Terrain_Stones';scene.add(rocks);
+    console.info('[v8.6] Terrain detail ready:',{surfaces,mountains,stones:made});
+  }catch(e){console.warn('[v8.6] Terrain detail skipped safely:',e)}
+}
+
 v82BuildRiverAndBridges();
 v82BuildProceduralForest();
+v86BuildTerrainDetail();
 v82BuildGodRays();
 
 
@@ -7207,6 +7353,18 @@ setInterval(()=>{
   items.push(g);
 },5500);
 
+// v9.1 — integrated weather atmosphere: brief distant lightning during rain.
+let v90LightningWait=18+Math.random()*18, v90LightningFlash=0;
+function v90UpdateWeatherAtmosphere(dt,isRain,isSheltered){
+  try{
+    if(!isRain||isSheltered){v90LightningFlash=0;return 0;}
+    v90LightningWait-=dt;
+    if(v90LightningWait<=0){v90LightningFlash=.18;v90LightningWait=22+Math.random()*24;}
+    if(v90LightningFlash>0){v90LightningFlash=Math.max(0,v90LightningFlash-dt);return Math.sin((v90LightningFlash/.18)*Math.PI)*.75;}
+  }catch(e){console.warn('[v9.1] Weather atmosphere skipped:',e);}
+  return 0;
+}
+
 // --- Main Game Loop ---
 let last=performance.now();
 function loop(now){
@@ -7649,6 +7807,7 @@ function loop(now){
   sun.color.set(weather==='sunset'||sunElev<.22?'#ff9248':isRain?'#9cb0c4':'#ffe4b8');
   moon.intensity=(1-dayBlend)*.28;
   hemi.intensity=.09+dayBlend*(isRain?.52:.90);
+  const v90Flash=v90UpdateWeatherAtmosphere(dt,isRain,activeCave||activeBuilding||p.z<-240);
   torchLight.position.set(p.x,p.y+2.2,p.z);torchLight.intensity=(1-dayBlend)*2.8;
   starsMat.opacity=Math.max(0,(1-dayBlend)*(isCloud?.35:1.0));stars.position.set(p.x,0,p.z);
 
@@ -7662,6 +7821,15 @@ function loop(now){
     scene.fog.density=0.068;
   }
   try{updateSkyFog(dt,hour,dayBlend,sunElev,skyCol,isRain,isCloud);updateVegetation(dt);updateAmbientParticles(dt,hour)}catch(e){console.warn('[v7.6] Optional graphics update failed:',e)}
+  // v9.1: apply the brief lightning pulse AFTER the normal lighting update,
+  // so the day/night lighting controller cannot overwrite the flash.
+  if(v90Flash>0){
+    sun.intensity+=v90Flash*1.7;
+    hemi.intensity+=v90Flash*1.1;
+    const flashColor=new THREE.Color('#dce9f5');
+    scene.background.lerp(flashColor,v90Flash*.22);
+    scene.fog.color.lerp(flashColor,v90Flash*.16);
+  }
 
   // Drift clouds
   for(const cg of clouds){
